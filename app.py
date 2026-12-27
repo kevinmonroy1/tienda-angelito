@@ -11,6 +11,7 @@ from routes.compras import compras
 from routes.ventas import ventas
 from routes.autoconsumos import autoconsumos
 from routes.inventario import inventario
+from routes.reportes import reportes
 from commands import registrar_comandos
 
 app = Flask(__name__)
@@ -31,6 +32,7 @@ app.register_blueprint(compras)
 app.register_blueprint(ventas)
 app.register_blueprint(autoconsumos)
 app.register_blueprint(inventario)
+app.register_blueprint(reportes)
 registrar_comandos(app)
 
 
@@ -80,6 +82,7 @@ def health():
 
 if __name__ == "__main__":
     app.run(debug=True)
+
 
 
 
