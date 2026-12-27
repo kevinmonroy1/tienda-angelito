@@ -1,45 +1,48 @@
 ﻿# Tienda Angelito
 
-Sistema web de gestión comercial diseñado para facilitar la
-administración y operación diaria de pequeños comercios.
+A full-stack retail management system designed to simplify
+the daily operations of small businesses.
 
-Desarrollado con Python, Flask y PostgreSQL, cuenta con una
-interfaz moderna, adaptable y con soporte para modo claro y oscuro.
+Built with Python, Flask, and PostgreSQL, featuring a modern,
+responsive interface with light and dark modes.
 
-## Funcionalidades
+## Features
 
-- Apertura y cierre de jornadas comerciales.
-- Control y cuadre de caja.
-- Punto de venta y comprobantes imprimibles.
-- Gestión de productos y categorías.
-- Control de inventario y Kardex.
-- Gestión de proveedores y compras.
-- Costo promedio ponderado de inventario.
-- Control de fiados y abonos.
-- Registro de gastos y autoconsumos.
-- Estadísticas y reportes financieros.
-- Exportación de datos a Excel y JSON.
-- Administración de usuarios y roles.
-- Historial de auditoría.
+- Daily store opening and closing.
+- Cash management and reconciliation.
+- Point of sale (POS).
+- Printable sales receipts.
+- Product and category management.
+- Inventory tracking and stock movement history.
+- Supplier and purchase management.
+- Weighted average inventory costing.
+- Customer credit and payment tracking.
+- Expense management.
+- Internal product consumption tracking.
+- Financial reports and business analytics.
+- Excel and JSON data exports.
+- User management and role-based access control.
+- Audit logging.
+- Responsive user interface.
 
-## Tecnologías
+## Tech Stack
 
-| Tecnología | Propósito |
+| Technology | Purpose |
 |---|---|
-| Python | Lógica del sistema |
-| Flask | Framework backend |
-| PostgreSQL | Base de datos relacional |
-| SQLAlchemy | Gestión de modelos y consultas |
-| Alembic | Migraciones de base de datos |
-| HTML5 | Estructura de interfaces |
-| CSS3 | Diseño visual |
-| JavaScript | Interactividad |
-| Git | Control de versiones |
+| Python | Business logic |
+| Flask | Backend framework |
+| PostgreSQL | Relational database |
+| SQLAlchemy | Object-relational mapping |
+| Alembic | Database migrations |
+| HTML5 | Interface structure |
+| CSS3 | Styling and responsive design |
+| JavaScript | Client-side functionality |
+| Git | Version control |
 
-## Arquitectura
+## Project Architecture
 
-El proyecto utiliza una arquitectura modular para facilitar
-su mantenimiento, organización y escalabilidad.
+The application follows a modular architecture that separates
+business logic, database models, API routes, and presentation layers.
 
 ```text
 tienda-angelito/
@@ -60,22 +63,22 @@ tienda-angelito/
 └── .env.example
 ```
 
-## Instalación local
+## Getting Started
 
-### Requisitos
+### Prerequisites
 
 - Python 3.13
 - PostgreSQL
 - Git
 
-### Clonar el repositorio
+### Clone the repository
 
 ```bash
 git clone https://github.com/kevinmonroy1/tienda-angelito.git
 cd tienda-angelito
 ```
 
-### Configurar el entorno
+### Set up the environment
 
 ```powershell
 python -m venv .venv
@@ -84,57 +87,60 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Crear una base de datos PostgreSQL y completar las variables
-de entorno con las credenciales correspondientes y una clave
-secreta segura.
+Create a PostgreSQL database and configure the environment
+variables with the appropriate database credentials and a
+secure secret key.
 
-### Aplicar las migraciones
+### Apply database migrations
 
 ```bash
 python -m flask --app app db upgrade
 ```
 
-### Crear el administrador
+### Create an administrator account
 
 ```bash
 python -m flask --app app crear-admin
 ```
 
-### Ejecutar el sistema
+### Run the application
 
 ```bash
 python -m flask --app app run
 ```
 
-Acceder desde el navegador a:
+Open the application in your browser:
 
 http://127.0.0.1:5000/login
 
-## Seguridad
+## Security
 
-- Autenticación mediante sesiones.
-- Contraseñas protegidas mediante hash.
-- Protección CSRF.
-- Control de acceso basado en roles.
-- Limitación de intentos de inicio de sesión.
-- Credenciales mediante variables de entorno.
-- Validaciones del lado del servidor.
-- Transacciones de base de datos.
-- Registro de auditoría.
+- Session-based authentication.
+- Secure password hashing.
+- CSRF protection.
+- Role-based access control.
+- Login rate limiting.
+- Environment-based credential management.
+- Server-side input validation.
+- Database transactions.
+- Audit logging.
 
-## Privacidad
+## Data Privacy
 
-Este repositorio contiene únicamente el código fuente del sistema.
+This repository contains the application source code only.
 
-Las credenciales, bases de datos comerciales y registros privados
-no forman parte del repositorio.
+Production databases, credentials, customer information,
+and private business records are not included.
 
-## Estado del proyecto
+The live retail management system is not publicly accessible.
 
-Sistema funcional, desarrollado y probado en un entorno local.
-No cuenta con una instancia comercial de acceso público.
+## Project Status
 
-## Autor
+Functional application developed and manually tested in a
+local environment. Production deployment and comprehensive
+security testing have not been completed.
+
+## Author
 
 **Kevin Monroy**
 
