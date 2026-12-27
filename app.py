@@ -4,6 +4,8 @@ from config import Config
 from extensions import db, migrate, login_manager, csrf, limiter
 from models import Usuario
 from routes.auth import auth
+from routes.categorias import categorias
+from routes.productos import productos
 from commands import registrar_comandos
 
 app = Flask(__name__)
@@ -17,6 +19,8 @@ csrf.init_app(app)
 limiter.init_app(app)
 
 app.register_blueprint(auth)
+app.register_blueprint(categorias)
+app.register_blueprint(productos)
 registrar_comandos(app)
 
 
@@ -66,4 +70,6 @@ def health():
 
 if __name__ == "__main__":
     app.run(debug=True)
+
+
 
