@@ -1,15 +1,18 @@
-
-from flask import Flask, jsonify
-from flask_sqlalchemy import SQLAlchemy
-from flask_migrate import Migrate
+﻿from flask import Flask, jsonify
 from sqlalchemy import text
 from config import Config
+from extensions import db, migrate, login_manager
 
 app = Flask(__name__)
 app.config.from_object(Config)
 
-db = SQLAlchemy(app)
-migrate = Migrate(app, db)
+# Conectamos las extensiones con nuestra aplicacion
+db.init_app(app)
+migrate.init_app(app, db)
+login_manager.init_app(app)
+
+# Importamos los modelos para registrar las tablas
+from models import Categoria, Producto
 
 
 @app.route("/")
@@ -33,7 +36,8 @@ def health():
         })
 
     except Exception:
-        app.logger.exception("Error de conexión")
+        db.session.rollback()
+        app.logger.exception("Error de conexion")
 
         return jsonify({
             "servidor": "Activo",
