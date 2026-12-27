@@ -1,18 +1,37 @@
 ﻿from flask import Flask, jsonify
 from sqlalchemy import text
 from config import Config
-from extensions import db, migrate, login_manager
+from extensions import db, migrate, login_manager, csrf, limiter
+from models import Usuario
+from routes.auth import auth
+from commands import registrar_comandos
 
 app = Flask(__name__)
 app.config.from_object(Config)
 
-# Conectamos las extensiones con nuestra aplicacion
+# Inicializamos las extensiones del sistema
 db.init_app(app)
 migrate.init_app(app, db)
 login_manager.init_app(app)
+csrf.init_app(app)
+limiter.init_app(app)
 
-# Importamos los modelos para registrar las tablas
-from models import Categoria, Producto
+app.register_blueprint(auth)
+registrar_comandos(app)
+
+
+@login_manager.user_loader
+def cargar_usuario(usuario_id):
+    try:
+        usuario = db.session.get(Usuario, int(usuario_id))
+        return usuario if usuario and usuario.activo else None
+    except (ValueError, TypeError):
+        return None
+
+
+@login_manager.unauthorized_handler
+def acceso_no_autorizado():
+    return jsonify({"error": "Debe iniciar sesion"}), 401
 
 
 @app.route("/")
@@ -47,3 +66,4 @@ def health():
 
 if __name__ == "__main__":
     app.run(debug=True)
+
