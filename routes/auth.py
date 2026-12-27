@@ -1,4 +1,4 @@
-﻿from flask import Blueprint, request, jsonify, session
+from flask import Blueprint, request, jsonify, session
 from flask_login import login_user, logout_user, login_required, current_user
 from flask_wtf.csrf import generate_csrf
 from sqlalchemy import select
@@ -71,3 +71,20 @@ def perfil():
         "rol": current_user.rol
     })
 
+
+
+@auth.post('/password')
+@login_required
+@limiter.limit('5 per minute')
+def cambiar_password():
+    datos=request.get_json(silent=True)
+    if not isinstance(datos,dict):
+        return jsonify(error='Datos invalidos'),400
+    actual,nueva=datos.get('actual'),datos.get('nueva')
+    if not isinstance(actual,str) or not isinstance(nueva,str) or not 1<=len(nueva)<=128:
+        return jsonify(error='La nueva contraseña debe tener de 1 a 128 caracteres'),400
+    if not current_user.verificar_password(actual):
+        return jsonify(error='Contraseña actual incorrecta'),400
+    current_user.establecer_password(nueva)
+    db.session.commit()
+    return jsonify(mensaje='Contraseña actualizada')

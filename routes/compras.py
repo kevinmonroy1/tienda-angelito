@@ -1,4 +1,5 @@
-﻿from decimal import Decimal, InvalidOperation
+from services.cantidades import cantidad as validar_cantidad, moneda
+from decimal import Decimal, InvalidOperation
 from flask import Blueprint, jsonify, request, current_app
 from flask_login import current_user
 from sqlalchemy import select
@@ -6,6 +7,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from extensions import db
 from models import Compra, DetalleCompra, Proveedor
 from permissions import roles_requeridos
+from services.jornada import exigir_jornada
+from services.valoracion import costo_promedio, metodo_pago
+from models import MovimientoInventario
 from services.inventario import (
     obtener_producto_bloqueado,
     registrar_movimiento,
@@ -25,6 +29,7 @@ def serializar(compra):
     return {
         "id": compra.id,
         "numero_factura": compra.numero_factura,
+        "metodo_pago": compra.metodo_pago,
         "proveedor_id": compra.proveedor_id,
         "proveedor": compra.proveedor.nombre,
         "usuario": compra.usuario.nombre,
@@ -36,7 +41,7 @@ def serializar(compra):
             {
                 "producto_id": detalle.producto_id,
                 "producto": detalle.producto.nombre,
-                "cantidad": detalle.cantidad,
+                "cantidad": float(detalle.cantidad),
                 "costo_unitario": str(detalle.costo_unitario),
                 "subtotal": str(detalle.subtotal)
             }
@@ -80,8 +85,7 @@ def validar_compra(datos):
         if type(producto_id) is not int or not 0 < producto_id <= 2147483647:
             raise ValueError("Producto invalido")
 
-        if type(cantidad) is not int or not 0 < cantidad <= 2147483647:
-            raise ValueError("Cantidad invalida")
+        cantidad = validar_cantidad(cantidad)
 
         if producto_id in registrados:
             raise ValueError("No se permiten productos repetidos")
@@ -101,13 +105,23 @@ def validar_compra(datos):
         except (InvalidOperation, TypeError):
             raise ValueError("Costo invalido")
 
-        total += cantidad * costo
+        total += moneda(cantidad * costo)
 
         if total > MONTO_MAXIMO:
             raise ValueError("El total excede el limite permitido")
 
         registrados.add(producto_id)
-        productos.append((producto_id, cantidad, costo))
+        precio = detalle.get("precio_venta")
+        if precio is not None and precio != "":
+            try:
+                precio = Decimal(str(precio))
+                if not precio.is_finite() or not 0 <= precio <= MONTO_MAXIMO or precio != precio.quantize(Decimal("0.01")) or detalle.get("confirmar_precio") is not True:
+                    raise ValueError("Confirma el nuevo precio de venta")
+            except (InvalidOperation, TypeError):
+                raise ValueError("Precio de venta invalido")
+        else:
+            precio = None
+        productos.append((producto_id, cantidad, costo, precio))
 
     return proveedor_id, factura.strip(), observaciones.strip(), productos, total
 
@@ -140,6 +154,7 @@ def obtener(compra_id):
 @roles_requeridos("administrador")
 def crear():
     try:
+        jornada = exigir_jornada()
         datos = validar_compra(request.get_json(silent=True))
         proveedor_id, factura, observaciones, detalles, total = datos
 
@@ -149,6 +164,8 @@ def crear():
             return jsonify({"error": "Proveedor no disponible"}), 400
 
         compra = Compra(
+            jornada_id=jornada.id,
+            metodo_pago=metodo_pago(request.get_json()),
             proveedor_id=proveedor_id,
             usuario_id=current_user.id,
             numero_factura=factura,
@@ -161,7 +178,7 @@ def crear():
         db.session.flush()
 
         # Bloqueamos los productos en el mismo orden para evitar conflictos
-        for producto_id, cantidad, costo in sorted(detalles):
+        for producto_id, cantidad, costo, precio in sorted(detalles):
             producto = obtener_producto_bloqueado(producto_id)
 
             if not producto.activo or not producto.categoria.activa:
@@ -171,9 +188,12 @@ def crear():
                 compra_id=compra.id,
                 producto_id=producto.id,
                 cantidad=cantidad,
-                costo_unitario=costo
+                costo_unitario=costo,
+                costo_anterior=producto.precio_compra,
+                precio_anterior=producto.precio_venta
             )
 
+            nuevo_costo = costo_promedio(producto.stock, producto.precio_compra, cantidad, costo)
             db.session.add(detalle)
 
             registrar_movimiento(
@@ -185,8 +205,10 @@ def crear():
                 observaciones="Ingreso por compra"
             )
 
-            # Actualizamos el costo con el ultimo precio de compra
-            producto.precio_compra = costo
+            # Valoramos el inventario por costo promedio ponderado.
+            producto.precio_compra = nuevo_costo
+            if precio is not None:
+                producto.precio_venta = precio
 
         # Guardamos la compra y el inventario en una sola transaccion
         db.session.commit()
@@ -207,6 +229,7 @@ def crear():
 @roles_requeridos("administrador")
 def anular(compra_id):
     try:
+        jornada = exigir_jornada()
         # Bloqueamos la compra para evitar que se anule dos veces
         consulta = (
             select(Compra)
@@ -219,6 +242,10 @@ def anular(compra_id):
         if not compra:
             db.session.rollback()
             return jsonify({"error": "Compra no encontrada"}), 404
+
+        if compra.jornada_id != jornada.id:
+            db.session.rollback()
+            return jsonify(error="Solo se puede anular en la jornada abierta"), 409
 
         if compra.estado == "anulada":
             db.session.rollback()
@@ -234,6 +261,12 @@ def anular(compra_id):
                 detalle.producto_id
             )
 
+            # Solo revertimos compras nuevas sin movimientos posteriores.
+            ultimo = db.session.scalar(select(MovimientoInventario).where(MovimientoInventario.producto_id == producto.id).order_by(MovimientoInventario.id.desc()).limit(1))
+            if detalle.costo_anterior is None or not ultimo or ultimo.tipo != 'compra' or ultimo.referencia_id != compra.id:
+                raise ErrorInventario('No se puede revertir esta compra sin alterar la valoración histórica. Requiere revisión administrativa.')
+            producto.precio_compra = detalle.costo_anterior
+            # Conservamos el precio de venta vigente para no deshacer ediciones posteriores.
             # Retiramos las unidades que ingresaron con la compra
             registrar_movimiento(
                 producto=producto,

@@ -1,4 +1,4 @@
-﻿from extensions import db
+from extensions import db
 
 
 class Producto(db.Model):
@@ -6,12 +6,13 @@ class Producto(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     codigo = db.Column(db.String(50), unique=True, nullable=False)
+    unidad = db.Column(db.String(20), nullable=False, default="unidad")
     nombre = db.Column(db.String(150), nullable=False)
     descripcion = db.Column(db.Text)
     precio_compra = db.Column(db.Numeric(12, 2), nullable=False)
     precio_venta = db.Column(db.Numeric(12, 2), nullable=False)
-    stock = db.Column(db.Integer, default=0, nullable=False)
-    stock_minimo = db.Column(db.Integer, default=5, nullable=False)
+    stock = db.Column(db.Numeric(14, 4), default=0, nullable=False)
+    stock_minimo = db.Column(db.Numeric(14, 4), default=5, nullable=False)
     activo = db.Column(db.Boolean, default=True, nullable=False)
 
     # Relacionamos cada producto con su categoria

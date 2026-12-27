@@ -1,4 +1,4 @@
-﻿from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request
 from sqlalchemy import select, or_
 from extensions import db
 from models import Proveedor
@@ -156,3 +156,24 @@ def activar(proveedor_id):
     db.session.commit()
 
     return jsonify(serializar(proveedor))
+
+
+@proveedores.post('/rapido')
+@roles_requeridos('administrador')
+def rapido():
+    from sqlalchemy import func, text
+    from sqlalchemy.exc import SQLAlchemyError
+    datos = validar_datos(request.get_json(silent=True))
+    if not datos or not datos['telefono']:
+        return jsonify(error='Nombre y telefono obligatorios'),400
+    try:
+        db.session.execute(text('SELECT pg_advisory_xact_lock(728412)'))
+        existente = db.session.scalar(select(Proveedor).where(func.lower(func.trim(Proveedor.nombre)) == datos['nombre'].lower()).order_by(Proveedor.id).limit(1))
+        if existente:
+            return jsonify(error='Ya existe un proveedor con ese nombre. Seleccionalo o activalo.'),409
+        p = Proveedor(**datos)
+        db.session.add(p); db.session.commit()
+        return jsonify(serializar(p)),201
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify(error='No se pudo registrar el proveedor'),500

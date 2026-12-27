@@ -1,4 +1,4 @@
-﻿from datetime import datetime, date, time, timedelta
+from datetime import datetime, date, time, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 from flask import Blueprint, jsonify, request
@@ -69,8 +69,7 @@ def resumen_ventas(inicio, fin):
         select(
             func.coalesce(
                 func.sum(
-                    DetalleVenta.cantidad *
-                    DetalleVenta.costo_unitario
+                    func.round(DetalleVenta.cantidad * DetalleVenta.costo_unitario, 2)
                 ), 0
             )
         )
@@ -125,13 +124,13 @@ def resumen():
         func.coalesce(func.sum(Autoconsumo.cantidad), 0),
         func.coalesce(
             func.sum(
-                Autoconsumo.cantidad *
-                Autoconsumo.costo_unitario
+                func.round(Autoconsumo.cantidad * Autoconsumo.costo_unitario, 2)
             ), 0
         )
     ).where(
         Autoconsumo.fecha >= inicio,
-        Autoconsumo.fecha < fin
+        Autoconsumo.fecha < fin,
+        Autoconsumo.anulado.is_(False)
     )
 
     registros, unidades, costo_autoconsumo = (
@@ -187,13 +186,13 @@ def resumen():
         },
         "autoconsumo": {
             "registros": registros,
-            "unidades": unidades,
+            "unidades": float(unidades),
             "costo_total": monto(costo_autoconsumo)
         },
         "inventario": {
             "productos_totales": productos,
             "productos_activos": activos,
-            "existencias": existencias,
+            "existencias": float(existencias),
             "stock_bajo": stock_bajo,
             "agotados": agotados,
             "valor_costo": monto(valor_costo),
@@ -275,7 +274,7 @@ def productos_mas_vendidos():
     unidades = func.sum(DetalleVenta.cantidad)
 
     ingresos = func.sum(
-        DetalleVenta.cantidad * DetalleVenta.precio_unitario
+        func.round(DetalleVenta.cantidad * DetalleVenta.precio_unitario, 2)
     )
 
     consulta = (
@@ -308,7 +307,7 @@ def productos_mas_vendidos():
             "producto_id": producto_id,
             "codigo": codigo,
             "nombre": nombre,
-            "unidades_vendidas": cantidad,
+            "unidades_vendidas": float(cantidad),
             "ingresos": monto(total)
         }
         for producto_id, codigo, nombre, cantidad, total
@@ -335,11 +334,9 @@ def productos_stock_bajo():
             "id": producto.id,
             "codigo": producto.codigo,
             "nombre": producto.nombre,
-            "stock": producto.stock,
-            "stock_minimo": producto.stock_minimo,
-            "faltante": max(
-                0, producto.stock_minimo - producto.stock
-            ),
+            "stock": float(producto.stock),
+            "stock_minimo": float(producto.stock_minimo),
+            "faltante": float(max(0, producto.stock_minimo - producto.stock)),
             "agotado": producto.stock == 0
         }
         for producto in productos

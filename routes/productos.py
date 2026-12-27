@@ -1,4 +1,5 @@
-﻿from decimal import Decimal, InvalidOperation
+from services.cantidades import cantidad as validar_cantidad
+from decimal import Decimal, InvalidOperation
 from flask import Blueprint, jsonify, request
 from flask_login import login_required, current_user
 from sqlalchemy import select, or_
@@ -21,8 +22,9 @@ def serializar(producto):
         "nombre": producto.nombre,
         "descripcion": producto.descripcion,
         "precio_venta": str(producto.precio_venta),
-        "stock": producto.stock,
-        "stock_minimo": producto.stock_minimo,
+        "stock": float(producto.stock),
+        "unidad": producto.unidad,
+        "stock_minimo": float(producto.stock_minimo),
         "stock_bajo": producto.stock_bajo,
         "categoria_id": producto.categoria_id,
         "categoria": producto.categoria.nombre,
@@ -64,7 +66,12 @@ def validar_datos(datos):
     if type(categoria_id) is not int or categoria_id <= 0:
         return None
 
-    if type(stock_minimo) is not int or not 0 <= stock_minimo <= 2147483647:
+    try:
+        stock_minimo = validar_cantidad(stock_minimo, cero=True)
+    except ValueError:
+        return None
+    unidad = datos.get("unidad", "unidad")
+    if unidad not in ("unidad", "libra", "paquete", "caja", "kg", "litro"):
         return None
 
     # Usamos Decimal para evitar errores con los precios
@@ -87,6 +94,7 @@ def validar_datos(datos):
 
     return {
         "codigo": codigo,
+        "unidad": unidad,
         "nombre": nombre,
         "descripcion": descripcion,
         "categoria_id": categoria_id,

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <title>{% block titulo %}Tienda Angelito{% endblock %}</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/styles.css') }}">
+
+    {% block estilos %}{% endblock %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/redesign.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/visual-v3.css') }}">
+</head>
+<body data-usuario="{{ current_user.id if current_user.is_authenticated else 'anonimo' }}">
+
+    {% block contenido %}{% endblock %}
+
+    <script src="{{ url_for('static', filename='js/visual-v3.js') }}"></script>
+    {% block scripts %}{% endblock %}
+
+</body>
+</html>

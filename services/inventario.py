@@ -1,4 +1,5 @@
-﻿from sqlalchemy import select
+from services.cantidades import cantidad as validar_cantidad
+from sqlalchemy import select
 from extensions import db
 from models import Producto, MovimientoInventario
 
@@ -32,13 +33,15 @@ def registrar_movimiento(
     referencia_id=None,
     observaciones=None
 ):
-    if type(cantidad) is not int or not 0 < cantidad <= 2147483647:
-        raise ErrorInventario("Cantidad invalida")
+    try:
+        cantidad = validar_cantidad(cantidad)
+    except ValueError as e:
+        raise ErrorInventario(str(e))
 
     entradas = (
         "compra",
         "ajuste_entrada",
-        "anulacion_venta"
+        "anulacion_venta", "anulacion_autoconsumo"
     )
 
     salidas = (

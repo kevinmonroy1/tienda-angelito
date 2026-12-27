@@ -1,4 +1,5 @@
-﻿from datetime import date, datetime, time, timedelta, timezone
+from services.cantidades import cantidad as validar_cantidad, moneda
+from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 from flask import Blueprint, jsonify, request, current_app
 from flask_login import current_user
@@ -28,7 +29,7 @@ TIPOS_MOVIMIENTO = (
     "ajuste_entrada",
     "ajuste_salida",
     "anulacion_venta",
-    "anulacion_compra"
+    "anulacion_compra", "anulacion_autoconsumo"
 )
 
 
@@ -41,9 +42,9 @@ def serializar(movimiento):
         "usuario_id": movimiento.usuario_id,
         "usuario": movimiento.usuario.nombre,
         "tipo": movimiento.tipo,
-        "cantidad": movimiento.cantidad,
-        "stock_anterior": movimiento.stock_anterior,
-        "stock_nuevo": movimiento.stock_nuevo,
+        "cantidad": float(movimiento.cantidad),
+        "stock_anterior": float(movimiento.stock_anterior),
+        "stock_nuevo": float(movimiento.stock_nuevo),
         "referencia_id": movimiento.referencia_id,
         "observaciones": movimiento.observaciones,
         "fecha": movimiento.fecha.astimezone(
@@ -186,8 +187,10 @@ def registrar_ajuste():
     if type(producto_id) is not int or not 0 < producto_id <= 2147483647:
         return jsonify({"error": "Producto invalido"}), 400
 
-    if type(cantidad) is not int or not 0 < cantidad <= 2147483647:
-        return jsonify({"error": "Cantidad invalida"}), 400
+    try:
+        cantidad = validar_cantidad(cantidad)
+    except ValueError as e:
+        return jsonify(error=str(e)),400
 
     if tipo not in ("ajuste_entrada", "ajuste_salida"):
         return jsonify({"error": "Tipo de ajuste invalido"}), 400

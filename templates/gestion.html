@@ -1,0 +1,105 @@
+{% extends "layout.html" %}
+
+{% block titulo %}Gestión | Tienda Angelito{% endblock %}
+
+{% block estilos %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/punto_venta.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/gestion.css') }}">
+{% endblock %}
+
+{% block pagina %}
+
+<div id="gestion"
+     data-modulo="{{ modulo }}"
+     data-admin="{{ 'true' if current_user.rol == 'administrador' else 'false' }}">
+
+    <div class="page-header">
+
+        <div>
+            <h1 id="titulo-gestion"></h1>
+            <p class="muted" id="subtitulo-gestion"></p>
+        </div>
+
+        <button id="nuevo"
+                class="gestion-primary"
+                hidden>
+            Nuevo
+        </button>
+
+    </div>
+
+    <div id="gestion-error"
+         class="alert-error"
+         role="alert"
+         hidden></div>
+
+    <div id="gestion-ok"
+         class="alert-success"
+         role="status"
+         hidden></div>
+
+    <div id="gestion-resumen" class="metric-grid v3-module-metrics" aria-label="Resumen de resultados"></div>
+    <section class="panel v3-data-panel">
+
+        <div class="gestion-filtros" id="filtros"></div>
+
+        <div class="table-wrapper">
+
+            <table class="data-table">
+                <thead id="cabecera"></thead>
+                <tbody id="filas"></tbody>
+            </table>
+
+        </div>
+
+        <p class="empty-state" id="estado-gestion">
+            Cargando...
+        </p>
+
+        <div id="paginacion" class="gestion-filtros"></div>
+
+    </section>
+
+    <dialog id="gestion-modal"
+            class="pos-modal"
+            aria-labelledby="modal-titulo">
+
+        <h2 id="modal-titulo"></h2>
+
+        <form id="gestion-form">
+
+            <div id="campos"></div>
+
+            <div id="error-modal"
+                 class="alert-error"
+                 role="alert"
+                 hidden></div>
+
+            <div class="modal-actions">
+
+                <button type="button"
+                        id="cerrar-modal"
+                        class="secondary-button">
+                    Cerrar
+                </button>
+
+                <button type="submit"
+                        id="guardar"
+                        class="primary-button">
+                    Guardar
+                </button>
+
+            </div>
+
+        </form>
+
+    </dialog>
+
+</div>
+
+{% endblock %}
+
+{% block scripts_pagina %}
+<script src="{{ url_for('static', filename='js/gestion.js') }}"></script>
+{% endblock %}
