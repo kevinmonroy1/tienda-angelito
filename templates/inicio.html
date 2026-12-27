@@ -1,0 +1,15 @@
+{% extends 'layout.html' %}
+{% block titulo %}Inicio | Tienda Angelito{% endblock %}
+{% block estilos %}{{ super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/punto_venta.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/operaciones.css') }}">
+{% endblock %}
+{% block pagina %}
+<section id="operacion" data-pagina="{{ pagina }}" data-admin="{{ 'true' if current_user.rol=='administrador' else 'false' }}" data-nombre="{{ current_user.nombre }}">
+ <div id="operacion-error" class="alert-error" role="alert" hidden></div>
+ <div id="operacion-ok" class="alert-success" role="status" hidden></div>
+ <div id="contenido-operacion"><p class="empty-state">Cargando...</p></div>
+ <dialog id="operacion-modal" class="pos-modal"><h2 id="operacion-titulo"></h2><form id="operacion-form"><div id="operacion-campos"></div><p id="operacion-modal-error" class="alert-error" role="alert" hidden></p><div class="modal-actions"><button id="operacion-cancelar" type="button" class="secondary-button">Cerrar</button><button id="operacion-guardar" class="primary-button" type="submit">Confirmar</button></div></form></dialog>
+</section>
+{% endblock %}
+{% block scripts_pagina %}<script src="{{ url_for('static',filename='js/operaciones.js') }}"></script>{% endblock %}

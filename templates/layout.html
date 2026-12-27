@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block estilos %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/dashboard.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='css/operaciones.css') }}">
+{% endblock %}
+
+{% block contenido %}
+
+<div class="app-shell" id="app-shell">
+
+    <div id="sidebar-overlay" class="sidebar-overlay" hidden></div>
+
+    <aside class="sidebar" id="sidebar">
+
+        {% macro menu_item(nombre, icono, ruta=None) %}
+        <a class="nav-item {% if ruta == request.path %}active{% endif %}"
+           {% if ruta %}
+           href="{{ ruta }}"
+           {% else %}
+           aria-disabled="true"
+           tabindex="-1"
+           {% endif %}
+           title="{{ nombre }}">
+
+            <svg viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="1.6"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <path d="{{ icono }}"/>
+            </svg>
+
+            <span>{{ nombre }}</span>
+        </a>
+        {% endmacro %}
+
+        <nav class="sidebar-nav">
+
+            <div class="nav-label">GENERAL</div>
+
+            {{ menu_item("Inicio",
+                "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+                "/dashboard") }}
+
+            {{ menu_item("Ventas",
+                "M3 3h2l3 12h11l3-9H6 M9 20h.01 M18 20h.01", "/punto-de-venta") }}
+
+            <div class="nav-label">GESTIÓN</div>
+
+            {{ menu_item("Inventario",
+                "M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 5 9-5 M12 12v9", "/gestion/productos") }}
+
+            {% if current_user.rol == "administrador" %}
+
+            {{ menu_item("Categorías",
+                "M12 2l10 5-10 5L2 7z M2 12l10 5 10-5 M2 17l10 5 10-5", "/gestion/categorias") }}
+
+            {{ menu_item("Proveedores",
+                "M2 5h13v12H2z M15 9h4l3 4v4h-7 M6 20h.01 M18 20h.01", "/gestion/proveedores") }}
+
+            {{ menu_item("Compras",
+                "M5 8h14l2 13H3z M8 8V6a4 4 0 018 0v2", "/gestion/compras") }}
+
+            {% endif %}
+
+            {{ menu_item("Fiados y abonos", "M3 5h18v14H3z M7 12h10", "/gestion/fiados") }}
+            {{ menu_item("Gastos", "M5 3h14v18H5z M9 8h6 M9 12h6", "/gestion/gastos") }}
+            {{ menu_item("Reportes de cierres", "M3 5h18v16H3z M7 2v6 M17 2v6 M3 10h18", "/gestion/cierres") }}
+            {{ menu_item("Historial de ventas",
+                "M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6", "/gestion/ventas") }}
+
+            {{ menu_item("Autoconsumo",
+                "M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 5 9-5 M9 16h6", "/gestion/autoconsumos") }}
+
+            {% if current_user.rol == "administrador" %}
+
+            {{ menu_item("Kardex",
+                "M8 4H5v17h14V4h-3 M8 2h8v5H8z M8 11h8 M8 15h8", "/gestion/inventario") }}
+
+            <div class="nav-label">ADMINISTRACIÓN</div>
+
+            {{ menu_item("Estadísticas", "M3 3v18h18 M7 16v-5 M12 16V6 M17 16V9", "/estadisticas") }}
+            {{ menu_item("Reportes financieros",
+                "M3 3v18h18 M7 16v-5 M12 16V6 M17 16V9", "/gestion/reportes") }}
+
+            {{ menu_item("Usuarios",
+                "M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2 M10 11a4 4 0 100-8 4 4 0 000 8 M20 21v-2a4 4 0 00-3-4", "/gestion/usuarios") }}
+
+            {% endif %}
+            {{ menu_item("Ajustes", "M4 7h16 M4 12h16 M4 17h16", "/gestion/ajustes") }}
+
+        </nav>
+
+        <div class="sidebar-footer">
+            <button id="logout-button" class="nav-item logout-item">
+                <svg viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="1.6">
+                    <path d="M10 3H4v18h6 M9 12h12 M16 7l5 5-5 5"/>
+                </svg>
+                <span>Cerrar sesión</span>
+            </button>
+        </div>
+
+    </aside>
+
+    <div class="workspace">
+
+        <header class="topbar">
+
+            <button id="menu-toggle"
+                    class="icon-button"
+                    aria-label="Mostrar u ocultar menu"
+                    aria-controls="sidebar"
+                    aria-expanded="true">
+                <svg viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="1.8">
+                    <path d="M4 6h16 M4 12h16 M4 18h16"/>
+                </svg>
+            </button>
+
+            <div class="topbar-brand">
+            <div class="sidebar-logo">
+                <svg viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="1.6">
+                    <path d="M3 9l2-6h14l2 6"/>
+                    <path d="M3 9v2a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0V9"/>
+                    <path d="M5 14v7h14v-7"/>
+                    <path d="M9 21v-7h6v7"/>
+                </svg>
+            </div>
+
+            <div class="topbar-brand-text">
+                <strong>Tienda Angelito</strong>
+                <small>Gestión comercial</small>
+            </div>
+        </div>
+            <div class="topbar-spacer"></div>
+
+            <button id="theme-toggle"
+                    class="icon-button"
+                    aria-label="Cambiar tema">
+                <svg viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="1.6">
+                    <circle cx="12" cy="12" r="4"/>
+                    <path d="M12 2v2 M12 20v2 M2 12h2 M20 12h2
+                             M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2"/>
+                </svg>
+            </button>
+
+            <div class="user-profile">
+
+                <div class="avatar">
+                    {{ current_user.nombre[0] | upper }}
+                </div>
+
+                <div class="user-info">
+                    <strong>{{ current_user.nombre }}</strong>
+                    <small>{{ current_user.rol | capitalize }}</small>
+                </div>
+
+            </div>
+
+        </header>
+
+        <main class="main-content">
+
+            <div id="logout-error"
+                 class="alert-error"
+                 role="alert"
+                 hidden></div>
+
+            {% block pagina %}{% endblock %}
+
+        </main>
+
+        <footer class="app-footer">
+            Desarrollado por Kevin Monroy 👾 · V3.0
+        </footer>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/layout.js') }}"></script>
+<script src="{{ url_for('static', filename='js/logout.js') }}"></script>
+<script src="{{ url_for('static', filename='js/selectores.js') }}"></script>
+{% block scripts_pagina %}{% endblock %}
+{% endblock %}
+

@@ -1,4 +1,4 @@
-﻿import click
+import click
 from sqlalchemy import select
 from extensions import db
 from models.usuario import Usuario
@@ -20,9 +20,9 @@ def registrar_comandos(app):
         if len(nombre) > 100 or len(username) > 50:
             raise click.ClickException("Nombre o usuario demasiado largo")
 
-        if len(password) < 12:
+        if not 1 <= len(password) <= 128:
             raise click.ClickException(
-                "La contraseña debe tener al menos 12 caracteres"
+                "La contraseña debe tener de 1 a 128 caracteres"
             )
 
         existe = db.session.scalar(

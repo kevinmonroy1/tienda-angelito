@@ -1,4 +1,5 @@
-﻿from datetime import datetime, timezone
+from services.cantidades import moneda
+from datetime import datetime, timezone
 from extensions import db
 
 
@@ -6,6 +7,8 @@ class Compra(db.Model):
     __tablename__ = "compras"
 
     id = db.Column(db.Integer, primary_key=True)
+    jornada_id = db.Column(db.Integer, db.ForeignKey("jornadas.id"), index=True)
+    metodo_pago = db.Column(db.String(20), nullable=False, default="efectivo", server_default="efectivo")
     numero_factura = db.Column(db.String(50))
     proveedor_id = db.Column(
         db.Integer,
@@ -39,7 +42,7 @@ class Compra(db.Model):
     )
 
     __table_args__ = (
-        db.CheckConstraint("total >= 0", name="ck_compra_total"),
+        db.CheckConstraint("total >= 0", name="ck_compra_total"), db.CheckConstraint("metodo_pago IN ('efectivo','transferencia','tarjeta')", name="ck_compras_pago"),
         db.CheckConstraint(
             "estado IN ('registrada', 'anulada')",
             name="ck_compra_estado"
@@ -62,9 +65,11 @@ class DetalleCompra(db.Model):
         nullable=False
     )
 
-    cantidad = db.Column(db.Integer, nullable=False)
+    cantidad = db.Column(db.Numeric(14, 4), nullable=False)
     costo_unitario = db.Column(db.Numeric(12, 2), nullable=False)
 
+    costo_anterior = db.Column(db.Numeric(12, 2))
+    precio_anterior = db.Column(db.Numeric(12, 2))
     producto = db.relationship("Producto")
 
     __table_args__ = (
@@ -74,4 +79,4 @@ class DetalleCompra(db.Model):
 
     @property
     def subtotal(self):
-        return self.cantidad * self.costo_unitario
+        return moneda(self.cantidad * self.costo_unitario)

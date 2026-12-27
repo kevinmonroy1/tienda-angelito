@@ -1,4 +1,5 @@
-﻿from datetime import datetime, timezone
+from services.cantidades import moneda
+from datetime import datetime, timezone
 from extensions import db
 
 
@@ -6,6 +7,7 @@ class Venta(db.Model):
     __tablename__ = "ventas"
 
     id = db.Column(db.Integer, primary_key=True)
+    jornada_id = db.Column(db.Integer, db.ForeignKey("jornadas.id"), index=True)
     usuario_id = db.Column(
         db.Integer,
         db.ForeignKey("usuarios.id"),
@@ -18,6 +20,9 @@ class Venta(db.Model):
         nullable=False
     )
 
+    solicitud_id = db.Column(db.String(36))
+    solicitud_hash = db.Column(db.String(64))
+    cliente_id = db.Column(db.Integer, db.ForeignKey("clientes.id"))
     total = db.Column(db.Numeric(12, 2), default=0, nullable=False)
     metodo_pago = db.Column(db.String(20), default="efectivo", nullable=False)
     estado = db.Column(db.String(20), default="registrada", nullable=False)
@@ -31,13 +36,14 @@ class Venta(db.Model):
     )
 
     __table_args__ = (
+        db.UniqueConstraint("usuario_id", "solicitud_id", name="uq_venta_solicitud"),
         db.CheckConstraint("total >= 0", name="ck_venta_total"),
         db.CheckConstraint(
             "estado IN ('registrada', 'anulada')",
             name="ck_venta_estado"
         ),
         db.CheckConstraint(
-            "metodo_pago IN ('efectivo', 'tarjeta', 'transferencia')",
+            "metodo_pago IN ('efectivo', 'tarjeta', 'transferencia', 'fiado')",
             name="ck_venta_pago"
         ),
     )
@@ -58,7 +64,7 @@ class DetalleVenta(db.Model):
         nullable=False
     )
 
-    cantidad = db.Column(db.Integer, nullable=False)
+    cantidad = db.Column(db.Numeric(14, 4), nullable=False)
     precio_unitario = db.Column(db.Numeric(12, 2), nullable=False)
 
     # Guardamos el costo al momento de vender para calcular la ganancia
@@ -74,10 +80,8 @@ class DetalleVenta(db.Model):
 
     @property
     def subtotal(self):
-        return self.cantidad * self.precio_unitario
+        return moneda(self.cantidad * self.precio_unitario)
 
     @property
     def ganancia(self):
-        return self.cantidad * (
-            self.precio_unitario - self.costo_unitario
-        )
+        return moneda(self.cantidad * self.precio_unitario) - moneda(self.cantidad * self.costo_unitario)

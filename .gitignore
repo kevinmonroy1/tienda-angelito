@@ -226,3 +226,8 @@ __marimo__/
 .env.*
 !.env.example
 .venv/
+*.zip
+
+*.dump
+
+*.backup

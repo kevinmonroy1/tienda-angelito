@@ -1,11 +1,16 @@
-﻿from decimal import Decimal
+from services.cantidades import cantidad as validar_cantidad, moneda
+from decimal import Decimal
 from flask import Blueprint, jsonify, request, current_app
 from flask_login import current_user
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from extensions import db
-from models import Venta, DetalleVenta
+from models import Venta, DetalleVenta, Cliente, Abono
 from permissions import roles_requeridos
+from services.jornada import exigir_jornada, bloquear_jornada, dinero, saldo
+from uuid import UUID
+from hashlib import sha256
+import json
 from services.inventario import (
     obtener_producto_bloqueado,
     registrar_movimiento,
@@ -26,6 +31,8 @@ def serializar(venta):
 
     datos = {
         "id": venta.id,
+        "cliente_id": venta.cliente_id,
+        "jornada_id": venta.jornada_id,
         "usuario": venta.usuario.nombre,
         "fecha": venta.fecha.isoformat(),
         "total": str(venta.total),
@@ -40,7 +47,7 @@ def serializar(venta):
         registro = {
             "producto_id": detalle.producto_id,
             "producto": detalle.producto.nombre,
-            "cantidad": detalle.cantidad,
+            "cantidad": float(detalle.cantidad),
             "precio_unitario": str(detalle.precio_unitario),
             "subtotal": str(detalle.subtotal)
         }
@@ -66,7 +73,7 @@ def validar_venta(datos):
     metodo_pago = datos.get("metodo_pago", "efectivo")
     detalles = datos.get("detalles")
 
-    if metodo_pago not in ("efectivo", "tarjeta", "transferencia"):
+    if metodo_pago not in ("efectivo", "tarjeta", "transferencia", "fiado"):
         raise ValueError("Metodo de pago invalido")
 
     if not isinstance(detalles, list) or not 1 <= len(detalles) <= 500:
@@ -85,8 +92,7 @@ def validar_venta(datos):
         if type(producto_id) is not int or not 0 < producto_id <= 2147483647:
             raise ValueError("Producto invalido")
 
-        if type(cantidad) is not int or not 0 < cantidad <= 2147483647:
-            raise ValueError("Cantidad invalida")
+        cantidad = validar_cantidad(cantidad)
 
         if producto_id in registrados:
             raise ValueError("No se permiten productos repetidos")
@@ -137,11 +143,37 @@ def obtener(venta_id):
 @roles_requeridos("administrador", "vendedor")
 def crear():
     try:
-        metodo_pago, detalles = validar_venta(
-            request.get_json(silent=True)
-        )
+        entrada = request.get_json(silent=True)
+        metodo_pago, detalles = validar_venta(entrada)
+        jornada = bloquear_jornada()
+        clave = entrada.get('solicitud_id')
+        huella = None
+        if clave is not None:
+            try:
+                clave = str(UUID(clave))
+            except (ValueError, TypeError, AttributeError):
+                raise ValueError('Identificador de operación inválido')
+            huella = sha256(json.dumps(entrada, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+            existente = db.session.scalar(select(Venta).where(Venta.usuario_id == current_user.id, Venta.solicitud_id == clave))
+            if existente:
+                if existente.solicitud_hash != huella:
+                    return jsonify(error='El identificador ya corresponde a otra venta'),409
+                return jsonify(serializar(existente)),200
+        if not jornada:
+            raise ErrorInventario('Debes abrir la tienda primero')
+        if clave is not None and entrada.get('jornada_id') != jornada.id:
+            raise ValueError('La jornada original ya no está abierta')
+        cliente = None
+        if metodo_pago == "fiado":
+            cid = entrada.get("cliente_id")
+            cliente = db.session.get(Cliente, cid) if type(cid) is int and 0 < cid <= 2147483647 else None
+            if not cliente:
+                raise ValueError("Selecciona un cliente")
 
         venta = Venta(
+            jornada_id=jornada.id,
+            cliente_id=cliente.id if cliente else None,
+            solicitud_id=clave, solicitud_hash=huella,
             usuario_id=current_user.id,
             metodo_pago=metodo_pago,
             estado="registrada",
@@ -163,7 +195,7 @@ def crear():
             precio = producto.precio_venta
             costo = producto.precio_compra
 
-            total += precio * cantidad
+            total += moneda(precio * cantidad)
 
             if total > MONTO_MAXIMO:
                 raise ValueError("El total excede el limite permitido")
@@ -187,6 +219,10 @@ def crear():
                 observaciones="Salida por venta"
             )
 
+        if "total_confirmado" in entrada and dinero(entrada["total_confirmado"]) != total:
+            raise ValueError("El precio cambio. Revisa el carrito")
+        if metodo_pago == "efectivo" and "efectivo_recibido" in entrada and dinero(entrada["efectivo_recibido"]) < total:
+            raise ValueError("Efectivo insuficiente")
         venta.total = total
 
         # Guardamos la venta y los movimientos en una sola transaccion
@@ -208,6 +244,7 @@ def crear():
 @roles_requeridos("administrador")
 def anular(venta_id):
     try:
+        jornada = exigir_jornada()
         # Bloqueamos la venta para evitar anulaciones duplicadas
         consulta = (
             select(Venta)
@@ -221,9 +258,18 @@ def anular(venta_id):
             db.session.rollback()
             return jsonify({"error": "Venta no encontrada"}), 404
 
+        if venta.jornada_id != jornada.id:
+            db.session.rollback()
+            return jsonify(error="Solo se puede anular en la jornada abierta"), 409
+
         if venta.estado == "anulada":
             db.session.rollback()
             return jsonify({"error": "La venta ya fue anulada"}), 409
+
+        if venta.cliente_id:
+            cliente = db.session.get(Cliente, venta.cliente_id)
+            if saldo(cliente) < venta.total:
+                raise ErrorInventario("La anulacion dejaria un saldo de cliente negativo")
 
         detalles = sorted(
             venta.detalles,

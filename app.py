@@ -1,4 +1,4 @@
-﻿from flask import Flask, jsonify
+from flask import Flask, jsonify
 from sqlalchemy import text
 from config import Config
 from extensions import db, migrate, login_manager, csrf, limiter
@@ -12,7 +12,11 @@ from routes.ventas import ventas
 from routes.autoconsumos import autoconsumos
 from routes.inventario import inventario
 from routes.reportes import reportes
+from routes.web import web
+from routes.usuarios import usuarios
+from routes.jornadas import jornadas
 from commands import registrar_comandos
+import services.auditoria
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -33,6 +37,9 @@ app.register_blueprint(ventas)
 app.register_blueprint(autoconsumos)
 app.register_blueprint(inventario)
 app.register_blueprint(reportes)
+app.register_blueprint(web)
+app.register_blueprint(usuarios)
+app.register_blueprint(jornadas)
 registrar_comandos(app)
 
 
@@ -82,6 +89,7 @@ def health():
 
 if __name__ == "__main__":
     app.run(debug=True)
+
 
 
 

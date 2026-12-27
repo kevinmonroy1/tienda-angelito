@@ -1,0 +1,100 @@
+﻿{% extends "base.html" %}
+
+{% block titulo %}Iniciar sesión | Tienda Angelito{% endblock %}
+
+{% block contenido %}
+<main class="login-page">
+
+    <section class="login-card">
+
+        <div class="brand-icon">
+            <svg viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="1.6"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9l2-6h14l2 6"/>
+                <path d="M3 9v2a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0V9"/>
+                <path d="M5 14v7h14v-7"/>
+                <path d="M9 21v-7h6v7"/>
+            </svg>
+        </div>
+
+        <header class="login-header">
+            <h1>Tienda Angelito</h1>
+            <p>Sistema de gestión comercial</p>
+        </header>
+
+        <div class="login-divider"></div>
+
+        <h2>Bienvenido</h2>
+        <p class="muted">Ingresa tus credenciales para continuar.</p>
+
+        <form id="login-form">
+
+            <div class="form-group">
+                <label for="username">Usuario</label>
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    placeholder="Ingresa tu usuario"
+                    autocomplete="username"
+                    maxlength="100"
+                    required>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Contraseña</label>
+
+                <div class="password-field">
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Ingresa tu contraseña"
+                        autocomplete="current-password"
+                        required>
+
+                    <button type="button"
+                            id="toggle-password"
+                            class="password-toggle"
+                            aria-label="Mostrar contraseña"
+                            aria-pressed="false">
+                        Mostrar
+                    </button>
+                </div>
+            </div>
+
+            <div id="login-error"
+                 class="alert-error"
+                 role="alert"
+                 hidden></div>
+
+            <button type="submit"
+                    id="login-button"
+                    class="primary-button">
+                Iniciar sesión
+            </button>
+
+        </form>
+
+        <div class="security-label">
+            <svg viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="1.6">
+                <rect x="5" y="10" width="14" height="11" rx="2"/>
+                <path d="M8 10V6a4 4 0 018 0v4"/>
+            </svg>
+            Acceso restringido a personal autorizado
+        </div>
+
+    </section>
+
+    <footer class="login-footer">
+        Desarrollado por Kevin Monroy 👾
+    </footer>
+
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/login.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,169 @@
+﻿{% extends "layout.html" %}
+
+{% block titulo %}Dashboard | Tienda Angelito{% endblock %}
+
+{% block pagina %}
+
+<div class="page-header">
+
+    <div>
+        <h1>Dashboard</h1>
+        <p class="muted">
+            Bienvenido, {{ current_user.nombre }}.
+        </p>
+    </div>
+
+    {% if current_user.rol == "administrador" %}
+    <div class="period-filter">
+        <select id="periodo" aria-label="Periodo del reporte">
+            <option value="hoy">Hoy</option>
+            <option value="semana">Esta semana</option>
+            <option value="mes" selected>Este mes</option>
+            <option value="anio">Este año</option>
+        </select>
+
+        <button id="actualizar-dashboard">Actualizar</button>
+    </div>
+    {% endif %}
+
+</div>
+
+{% if current_user.rol == "administrador" %}
+
+<div id="dashboard-error"
+     class="alert-error"
+     role="alert"
+     hidden></div>
+
+<div class="metric-grid">
+
+    <article class="metric-card">
+        <span class="metric-label">Ingresos por ventas</span>
+        <strong id="total-ventas" class="metric-value text-primary">--</strong>
+        <small id="cantidad-ventas">Cargando...</small>
+    </article>
+
+    <article class="metric-card">
+        <span class="metric-label">Ganancia bruta</span>
+        <strong id="ganancia-bruta" class="metric-value text-success">--</strong>
+        <small>Ingresos menos costo de ventas</small>
+    </article>
+
+    <article class="metric-card">
+        <span class="metric-label">Compras realizadas</span>
+        <strong id="total-compras" class="metric-value text-info">--</strong>
+        <small id="cantidad-compras">Cargando...</small>
+    </article>
+
+    <article class="metric-card">
+        <span class="metric-label">Costo de autoconsumo</span>
+        <strong id="total-autoconsumo" class="metric-value text-warning">--</strong>
+        <small id="unidades-autoconsumo">Cargando...</small>
+    </article>
+
+    <article class="metric-card">
+        <span class="metric-label">Productos activos</span>
+        <strong id="productos-activos" class="metric-value">--</strong>
+        <small id="existencias-totales">Cargando...</small>
+    </article>
+
+    <article class="metric-card">
+        <span class="metric-label">Productos con stock bajo</span>
+        <strong id="stock-bajo" class="metric-value text-danger">--</strong>
+        <small id="productos-agotados">Cargando...</small>
+    </article>
+
+    <article class="metric-card">
+        <span class="metric-label">Valor actual del inventario</span>
+        <strong id="valor-inventario" class="metric-value">--</strong>
+        <small>Valor estimado al costo registrado</small>
+    </article>
+
+    <article class="metric-card">
+        <span class="metric-label">Ticket promedio</span>
+        <strong id="ticket-promedio" class="metric-value text-primary">--</strong>
+        <small>Importe promedio por venta</small>
+    </article>
+
+    <article class="metric-card">
+        <span class="metric-label">Margen bruto</span>
+        <strong id="margen-bruto" class="metric-value text-success">--</strong>
+        <small>Porcentaje de ganancia bruta</small>
+    </article>
+
+</div>
+
+<div class="dashboard-grid">
+
+    <section class="panel">
+        <h2>Comportamiento de ventas</h2>
+        <p class="panel-subtitle" id="periodo-grafica">
+            Ingresos durante el periodo seleccionado
+        </p>
+        <div id="grafica-ventas" class="chart-container">
+            <p class="empty-state">Cargando datos...</p>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Productos mas vendidos</h2>
+        <p class="panel-subtitle">Clasificacion por unidades vendidas</p>
+        <div id="ranking-productos">
+            <p class="empty-state">Cargando datos...</p>
+        </div>
+    </section>
+
+</div>
+
+<section class="panel">
+
+    <h2>Alertas de inventario</h2>
+    <p class="panel-subtitle">
+        Productos agotados o por debajo del nivel recomendado
+    </p>
+
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Codigo</th>
+                    <th>Producto</th>
+                    <th>Stock minimo</th>
+                    <th>Existencias</th>
+                </tr>
+            </thead>
+            <tbody id="tabla-alertas"></tbody>
+        </table>
+    </div>
+
+    <p id="alertas-vacias" class="empty-state" hidden>
+        No hay productos con stock bajo.
+    </p>
+
+</section>
+
+{% else %}
+
+<section class="panel">
+    <h2>Panel de vendedor</h2>
+
+    <p class="muted">
+        Tu sesion esta activa. Podras registrar ventas,
+        consultar productos y registrar autoconsumos.
+    </p>
+
+    <p class="muted">
+        Las pantallas de operaciones estaran disponibles
+        conforme se integren los modulos.
+    </p>
+</section>
+
+{% endif %}
+
+{% endblock %}
+
+{% block scripts_pagina %}
+{% if current_user.rol == "administrador" %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endif %}
+{% endblock %}

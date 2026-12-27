@@ -1,0 +1,140 @@
+{% extends "layout.html" %}
+
+{% block titulo %}Punto de venta | Tienda Angelito{% endblock %}
+
+{% block estilos %}
+{{ super() }}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/punto_venta.css') }}">
+{% endblock %}
+
+{% block pagina %}
+
+<div class="page-header">
+    <div>
+        <h1>Punto de venta</h1>
+        <p class="muted">Registra una nueva venta.</p>
+    </div>
+</div>
+
+<div id="venta-error" class="alert-error" role="alert" hidden></div>
+<div id="venta-exitosa" class="alert-success" role="status" hidden></div>
+
+<div class="pos-grid">
+
+    <section class="panel">
+
+        <div class="catalogo-header">
+            <h2>Productos disponibles</h2>
+            <span id="cantidad-productos" class="muted"></span>
+        </div>
+
+        <input type="search"
+               id="buscar-producto"
+               class="pos-input"
+               placeholder="Buscar por nombre o código..."
+               autocomplete="off"
+               aria-label="Buscar producto"
+               autofocus>
+
+        <div id="catalogo-productos" class="catalogo-grid">
+            <p class="empty-state">Cargando productos...</p>
+        </div>
+
+    </section>
+
+    <section class="panel carrito-panel">
+
+        <div class="catalogo-header">
+            <h2>Carrito de venta</h2>
+            <span id="cantidad-carrito" class="muted">0 unidades</span>
+        </div>
+
+        <div id="carrito-productos"></div>
+
+        <div class="pos-divider"></div>
+
+        <label for="metodo-pago">Método de pago</label>
+
+        <select id="metodo-pago" class="pos-input">
+            <option value="efectivo">Efectivo</option>
+            <option value="tarjeta">Tarjeta</option>
+            <option value="transferencia">Transferencia</option>
+            <option value="fiado">Fiado</option>
+        </select>
+
+        <div id="seccion-cliente" hidden>
+            <label for="cliente-venta">Cliente</label>
+            <select id="cliente-venta" class="pos-input"><option value="">Seleccionar cliente...</option></select>
+            <a href="/gestion/fiados" class="muted">Registrar cliente en Fiados</a>
+        </div>
+        <div id="seccion-efectivo">
+
+            <label for="efectivo-recibido">Efectivo recibido (Q)</label>
+
+            <input type="number"
+                   id="efectivo-recibido"
+                   class="pos-input"
+                   min="0"
+                   step="0.01"
+                   placeholder="0.00">
+
+            <div class="pos-resumen">
+                <span id="etiqueta-cambio">Cambio</span>
+                <strong id="cambio">Q 0.00</strong>
+            </div>
+
+        </div>
+
+        <div class="pos-divider"></div>
+
+        <div class="pos-resumen total-venta">
+            <span>Total a pagar</span>
+            <strong id="total-venta">Q 0.00</strong>
+        </div>
+
+        <button id="confirmar-venta"
+                class="primary-button"
+                disabled>
+            Registrar venta
+        </button>
+
+        <button id="vaciar-carrito" class="secondary-button">
+            Vaciar carrito
+        </button>
+
+    </section>
+
+</div>
+
+<dialog id="modal-confirmacion" class="pos-modal">
+
+    <h2>Confirmar venta</h2>
+
+    <p class="muted">
+        Verifica los productos antes de registrar la operación.
+    </p>
+
+    <div id="resumen-confirmacion"></div>
+
+    <div id="modal-error" class="alert-error" role="alert" hidden></div>
+
+    <div class="modal-actions">
+
+        <button id="cancelar-confirmacion" class="secondary-button">
+            Cancelar
+        </button>
+
+        <button id="procesar-venta" class="primary-button">
+            Confirmar venta
+        </button>
+
+    </div>
+
+</dialog>
+
+{% endblock %}
+
+{% block scripts_pagina %}
+<script src="{{ url_for('static', filename='js/punto_venta.js') }}"></script>
+{% endblock %}
